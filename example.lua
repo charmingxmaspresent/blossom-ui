@@ -1,11 +1,4 @@
-local Blossom = ...
-if not Blossom then
-	if script and script.Parent and script.Parent:FindFirstChild("Blossom") then
-		Blossom = require(script.Parent.Blossom)
-	else
-		Blossom = loadstring(readfile("Blossom.luau"))()
-	end
-end
+local Blossom = loadstring(game:HttpGet("https://raw.githubusercontent.com/charmingxmaspresent/blossom-ui/refs/heads/main/library.lua"))()
 
 local Window = Blossom.new({ Title = "Blossom", Script = "blossom.lua", Build = "operation one" })
 
