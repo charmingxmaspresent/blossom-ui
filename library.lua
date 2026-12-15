@@ -17,7 +17,8 @@
 	Every element returns an object with .Value and :Set(value, silent).
 
 	Options for Blossom.new: Title, Script, Build, Theme, MenuKey, Font (a font family string),
-	Size and MinSize (Vector2), Resizable (default true). Window:SetSize(width, height) resizes from code.
+	Logo (built-in icon name or Roblox image asset ID), Watermark (default true), Size and MinSize
+	(Vector2), Resizable (default true). Window:SetSize(width, height) resizes from code.
 ]]
 
 local Players = game:GetService("Players")
@@ -2648,7 +2649,6 @@ function Window:BuildSettings(tab)
 	local menu = tab:Section({ Name = "Menu", Icon = "cube", Side = 2 })
 	local menuBind = menu:Keybind({ Name = "Menu Key", Default = self.MenuKey, NoSave = true })
 	menuBind.OnKeyChanged = function() self.MenuKey = menuBind.Key end
-	menu:Toggle({ Name = "Watermark", Default = false, NoSave = true, Callback = function(value) self.Watermark.Visible = value end })
 	menu:Toggle({ Name = "Hotkey List", Default = true, NoSave = true, Callback = function(value) self.Hotkeys.Visible = value end })
 	menu:Dropdown({ Name = "Font", Options = FontOrder, Default = "Inter", NoSave = true, Callback = function(value) self:SetFont(value) end })
 	menu:Dropdown({ Name = "Text Weight", Options = WeightOrder, Default = BodyWeight.Name, NoSave = true, Callback = function(value) self:SetTextWeight(value) end })
@@ -2663,7 +2663,7 @@ end
 function Window:_buildWatermark(options)
 	local player = Players.LocalPlayer
 	local frame = new("Frame", { Bg = "Background", Size = Offset(298, 28), Radius = Metrics.FloatRadius, Border = "Outline", Active = true }, self.Screen)
-	makeIcon(frame, "logo", 16, "Accent", "Background", { Position = Offset(8, 6) })
+	makeIcon(frame, self.Logo, 16, "Accent", "Background", { Position = Offset(8, 6) })
 	local function text(value, size, weight)
 		return label(frame, { Text = value, TextSize = size, Weight = weight, RowH = 28, W = 10 })
 	end
@@ -2761,6 +2761,7 @@ function Blossom.new(options)
 		ResizeJobs = {}, ResizeHandles = {},
 		Title = options.Title or "Blossom", Tabs = {}, Sections = {}, Columns = {}, Index = {}, Binds = {}, Colors = {}, Flags = {},
 		ThemeRows = {}, HotkeyEntries = {}, HotkeyOrder = {}, NotifyStack = {}, Connections = {}, Jobs = {}, Moved = {}, PendingThemeKeys = {}, FlagOwners = {},
+		Logo = options.Logo or "logo",
 		ThemeClock = 0, SidebarY = Metrics.FirstCategory, SidebarHasTabs = false, SidebarAfterCategory = false,
 		Visible = true, ThemeName = options.Theme or "Blossom", MenuKey = options.MenuKey or Enum.KeyCode.RightShift,
 		LastPopupTime = 0, DropdownClosedAt = 0,
@@ -2788,7 +2789,7 @@ function Blossom.new(options)
 
 	local sidebar = new("Frame", { Size = Dim2(0, Metrics.SidebarW, 1, 0) }, root)
 	win.Sidebar = sidebar
-	makeIcon(sidebar, "logo", 20, "Accent", "Background", { Position = Offset(Metrics.Pad * 2, 15) })
+	makeIcon(sidebar, win.Logo, 20, "Accent", "Background", { Position = Offset(Metrics.Pad * 2, 15) })
 	label(sidebar, { Text = win.Title, TextSize = 16, Weight = Enum.FontWeight.Bold, X = 51, Y = 11, RowH = 28, W = 85 })
 	win.Indicator = new("Frame", { Bg = "Inline", Size = Offset(Metrics.TabW - 2, Metrics.TabH - 2), Radius = Metrics.PillRadius, Border = "Outline", Visible = false }, sidebar)
 	local searchButton = new("TextButton", {
@@ -2813,14 +2814,14 @@ function Blossom.new(options)
 	win.Dropdowns = new("Frame", { Name = "Dropdowns", Size = Dim2(1, 0, 1, 0), ZIndex = 45 }, screen)
 	win.Notifications = new("Frame", { Name = "Notifications", Position = Offset(16, 16), Size = Offset(400, 600), ZIndex = 50 }, screen)
 
-	win:_buildWatermark(options)
+	if options.Watermark ~= false then win:_buildWatermark(options) end
 	win:_buildHotkeys()
 	win:_buildKeybindMenu()
 	win:_buildPicker()
 	win:_buildSearch()
 	if options.Resizable ~= false then win:_buildResize() end
 	win:_placeOverlays()
-	win.WatermarkLayout()
+	if win.WatermarkLayout then win.WatermarkLayout() end
 	table.insert(win.Connections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() win:_placeOverlays() end))
 
 	win:_makeDraggable(root, holder, function(point) return not win:_overControl(point) end)
@@ -2933,11 +2934,12 @@ function Blossom.new(options)
 	table.insert(win.Jobs, perFrame)
 
 	holder.Visible, win.Visible = false, false
-	win.Watermark.Visible, win.Hotkeys.Visible = false, false
+	if win.Watermark then win.Watermark.Visible = false end
+	win.Hotkeys.Visible = false
 	task.defer(function()
 		if win.Screen.Parent == nil then return end
 		win:SetVisible(true)
-		newFader(win.Watermark):Show()
+		if win.Watermark then newFader(win.Watermark):Show() end
 		newFader(win.Hotkeys):Show()
 	end)
 
