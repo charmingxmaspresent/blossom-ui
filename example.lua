@@ -1,4 +1,3 @@
--- Demo layout matching the reference. Controls are labels only: wire your own Callback functions.
 local Blossom = ...
 if not Blossom then
 	if script and script.Parent and script.Parent:FindFirstChild("Blossom") then
